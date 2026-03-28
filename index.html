@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduDash Pro — Student Management Dashboard</title>
+  <meta name="description" content="A premium student management dashboard for educational institutes.">
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <i class="fa-solid fa-graduation-cap"></i>
+        <span>EduDash<span class="logo-dot">.</span></span>
+      </div>
+    </div>
+    <ul class="nav-links">
+      <li class="active" data-page="students"><a href="#"><i class="fa-solid fa-users"></i> Students</a></li>
+      <li data-page="courses"><a href="#"><i class="fa-solid fa-book"></i> Courses</a></li>
+      <li data-page="analytics"><a href="#"><i class="fa-solid fa-chart-pie"></i> Analytics</a></li>
+      <li data-page="settings"><a href="#"><i class="fa-solid fa-gear"></i> Settings</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <div class="user-profile">
+        <img src="https://ui-avatars.com/api/?name=Admin+User&background=6366f1&color=fff&bold=true" alt="Admin">
+        <div class="user-info">
+          <h4>Admin User</h4>
+          <p>Administrator</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn menu-toggle" id="menuToggle"><i class="fa-solid fa-bars"></i></button>
+        <div class="search-box" id="globalSearchBox">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="searchInput" placeholder="Search students...">
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn theme-toggle" id="themeToggle" title="Toggle Theme"><i class="fa-regular fa-moon"></i></button>
+        <button class="icon-btn" id="notifBtn" title="Notifications"><i class="fa-regular fa-bell"></i><span class="notif-badge" id="notifBadge">0</span></button>
+        <button class="btn btn-accent" id="exportCsvBtn"><i class="fa-solid fa-file-arrow-down"></i> Export CSV</button>
+        <button class="btn btn-primary" id="openAddModalBtn"><i class="fa-solid fa-plus"></i> Add Student</button>
+      </div>
+    </header>
+
+    <!-- ===== PAGE: STUDENTS ===== -->
+    <div class="page active" id="page-students">
+      <div class="dashboard-content">
+        <div class="page-title-row">
+          <h1>Student Management</h1>
+          <p class="subtitle">Overview of all enrolled students</p>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card glass-card">
+            <div class="stat-icon icon-blue"><i class="fa-solid fa-user-graduate"></i></div>
+            <div class="stat-details">
+              <h3 id="totalStudentsStat">0</h3>
+              <p>Total Students</p>
+            </div>
+          </div>
+          <div class="stat-card glass-card">
+            <div class="stat-icon icon-green"><i class="fa-solid fa-building-columns"></i></div>
+            <div class="stat-details">
+              <h3 id="departmentsCountStat">0</h3>
+              <p>Departments</p>
+            </div>
+          </div>
+          <div class="stat-card glass-card">
+            <div class="stat-icon icon-amber"><i class="fa-solid fa-star"></i></div>
+            <div class="stat-details">
+              <h3 id="averageMarksStat">0%</h3>
+              <p>Average Marks</p>
+            </div>
+          </div>
+          <div class="stat-card glass-card">
+            <div class="stat-icon icon-purple"><i class="fa-solid fa-trophy"></i></div>
+            <div class="stat-details">
+              <h3 id="topperStat">—</h3>
+              <p>Topper</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini Charts Row -->
+        <div class="charts-grid" id="chartsSection">
+          <div class="chart-card glass-card">
+            <h3><i class="fa-solid fa-chart-pie"></i> Students by Department</h3>
+            <div class="chart-container"><canvas id="deptPieChart"></canvas></div>
+          </div>
+          <div class="chart-card glass-card">
+            <h3><i class="fa-solid fa-chart-column"></i> Average Marks by Dept</h3>
+            <div class="chart-container"><canvas id="marksBarChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-container glass-card">
+          <div class="table-header">
+            <h2><i class="fa-solid fa-table-list"></i> Student Records</h2>
+            <div class="table-actions">
+              <button class="btn btn-danger hidden" id="bulkDeleteBtn"><i class="fa-solid fa-trash-can"></i> Delete (<span id="selectedCount">0</span>)</button>
+              <select id="filterDept">
+                <option value="">All Departments</option>
+                <option value="CS">Computer Science</option>
+                <option value="IT">Information Tech</option>
+                <option value="ECE">Electronics</option>
+                <option value="MECH">Mechanical</option>
+                <option value="CIVIL">Civil</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table id="studentsTable">
+              <thead>
+                <tr>
+                  <th style="width:40px"><input type="checkbox" id="selectAllCheckbox"></th>
+                  <th class="sortable" data-sort="regNo">Reg No <i class="fa-solid fa-sort"></i></th>
+                  <th class="sortable" data-sort="name">Name <i class="fa-solid fa-sort"></i></th>
+                  <th class="sortable" data-sort="dept">Dept <i class="fa-solid fa-sort"></i></th>
+                  <th class="sortable" data-sort="year">Year <i class="fa-solid fa-sort"></i></th>
+                  <th class="sortable" data-sort="marks">Marks <i class="fa-solid fa-sort"></i></th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="studentTableBody"></tbody>
+            </table>
+          </div>
+          <div id="emptyState" class="empty-state hidden">
+            <i class="fa-solid fa-folder-open" style="font-size:3rem; opacity:0.3;"></i>
+            <p>No students found. Click <strong>"Add Student"</strong> to begin!</p>
+          </div>
+          <div class="pagination" id="paginationControls">
+            <div>
+              <select id="rowsPerPage">
+                <option value="5">5 per page</option>
+                <option value="10" selected>10 per page</option>
+                <option value="25">25 per page</option>
+              </select>
+            </div>
+            <div class="pagination-buttons">
+              <button class="btn btn-secondary btn-sm" id="prevPageBtn" disabled><i class="fa-solid fa-chevron-left"></i></button>
+              <span id="pageInfo">Page 1 of 1</span>
+              <button class="btn btn-secondary btn-sm" id="nextPageBtn" disabled><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: COURSES ===== -->
+    <div class="page" id="page-courses">
+      <div class="dashboard-content">
+        <div class="page-title-row">
+          <h1>Course Management</h1>
+          <p class="subtitle">Add and manage courses offered by the institute</p>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card glass-card">
+            <div class="stat-icon icon-blue"><i class="fa-solid fa-book-open"></i></div>
+            <div class="stat-details"><h3 id="totalCoursesStat">0</h3><p>Total Courses</p></div>
+          </div>
+          <div class="stat-card glass-card">
+            <div class="stat-icon icon-green"><i class="fa-solid fa-chalkboard-user"></i></div>
+            <div class="stat-details"><h3 id="totalCreditsStat">0</h3><p>Total Credits</p></div>
+          </div>
+        </div>
+        <div class="table-container glass-card">
+          <div class="table-header">
+            <h2><i class="fa-solid fa-book"></i> Courses List</h2>
+            <button class="btn btn-primary" id="openAddCourseBtn"><i class="fa-solid fa-plus"></i> Add Course</button>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Code</th><th>Course Name</th><th>Department</th><th>Credits</th><th>Instructor</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="courseTableBody"></tbody>
+            </table>
+          </div>
+          <div id="courseEmptyState" class="empty-state hidden">
+            <i class="fa-solid fa-book" style="font-size:3rem; opacity:0.3;"></i>
+            <p>No courses yet. Add your first course!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: ANALYTICS ===== -->
+    <div class="page" id="page-analytics">
+      <div class="dashboard-content">
+        <div class="page-title-row">
+          <h1>Analytics & Insights</h1>
+          <p class="subtitle">Detailed performance and enrollment statistics</p>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card glass-card">
+            <div class="stat-icon icon-blue"><i class="fa-solid fa-users"></i></div>
+            <div class="stat-details"><h3 id="anTotalStudents">0</h3><p>Enrolled Students</p></div>
+          </div>
+          <div class="stat-card glass-card">
+            <div class="stat-icon icon-green"><i class="fa-solid fa-percent"></i></div>
+            <div class="stat-details"><h3 id="anPassRate">0%</h3><p>Pass Rate (≥50%)</p></div>
+          </div>
+          <div class="stat-card glass-card">
+            <div class="stat-icon icon-amber"><i class="fa-solid fa-arrow-up-right-dots"></i></div>
+            <div class="stat-details"><h3 id="anHighest">0</h3><p>Highest Mark</p></div>
+          </div>
+          <div class="stat-card glass-card">
+            <div class="stat-icon icon-purple"><i class="fa-solid fa-arrow-down-right"></i></div>
+            <div class="stat-details"><h3 id="anLowest">0</h3><p>Lowest Mark</p></div>
+          </div>
+        </div>
+        <div class="charts-grid">
+          <div class="chart-card glass-card">
+            <h3><i class="fa-solid fa-chart-pie"></i> Department-wise Enrollment</h3>
+            <div class="chart-container"><canvas id="anDeptPie"></canvas></div>
+          </div>
+          <div class="chart-card glass-card">
+            <h3><i class="fa-solid fa-chart-bar"></i> Performance Distribution</h3>
+            <div class="chart-container"><canvas id="anPerfBar"></canvas></div>
+          </div>
+        </div>
+        <div class="charts-grid" style="margin-top:24px;">
+          <div class="chart-card glass-card">
+            <h3><i class="fa-solid fa-chart-line"></i> Year-wise Enrollment</h3>
+            <div class="chart-container"><canvas id="anYearLine"></canvas></div>
+          </div>
+          <div class="chart-card glass-card">
+            <h3><i class="fa-solid fa-gauge-high"></i> Marks Distribution (Histogram)</h3>
+            <div class="chart-container"><canvas id="anMarksHist"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: SETTINGS ===== -->
+    <div class="page" id="page-settings">
+      <div class="dashboard-content">
+        <div class="page-title-row">
+          <h1>Settings</h1>
+          <p class="subtitle">Customize your dashboard preferences</p>
+        </div>
+        <div class="settings-grid">
+          <div class="settings-card glass-card">
+            <h3><i class="fa-solid fa-palette"></i> Appearance</h3>
+            <div class="setting-item">
+              <label>Theme</label>
+              <select id="settingTheme"><option value="dark">Dark Mode</option><option value="light">Light Mode</option></select>
+            </div>
+            <div class="setting-item">
+              <label>Accent Color</label>
+              <div class="color-swatches" id="accentSwatches">
+                <button class="swatch active" data-color="#6366f1" style="background:#6366f1;" title="Indigo"></button>
+                <button class="swatch" data-color="#3b82f6" style="background:#3b82f6;" title="Blue"></button>
+                <button class="swatch" data-color="#10b981" style="background:#10b981;" title="Emerald"></button>
+                <button class="swatch" data-color="#f59e0b" style="background:#f59e0b;" title="Amber"></button>
+                <button class="swatch" data-color="#ef4444" style="background:#ef4444;" title="Red"></button>
+                <button class="swatch" data-color="#ec4899" style="background:#ec4899;" title="Pink"></button>
+              </div>
+            </div>
+          </div>
+          <div class="settings-card glass-card">
+            <h3><i class="fa-solid fa-database"></i> Data Management</h3>
+            <div class="setting-item">
+              <label>Student records stored</label>
+              <span id="settingRecordCount">0 records</span>
+            </div>
+            <div class="setting-item">
+              <label>Course records stored</label>
+              <span id="settingCourseCount">0 records</span>
+            </div>
+            <div class="setting-actions">
+              <button class="btn btn-primary" id="settingExportAll"><i class="fa-solid fa-download"></i> Export All Data (JSON)</button>
+              <button class="btn btn-secondary" id="settingImportData"><i class="fa-solid fa-upload"></i> Import Data (JSON)</button>
+              <input type="file" id="importFileInput" accept=".json" style="display:none;">
+              <button class="btn btn-danger" id="settingClearAll"><i class="fa-solid fa-trash"></i> Clear All Data</button>
+            </div>
+          </div>
+          <div class="settings-card glass-card">
+            <h3><i class="fa-solid fa-circle-info"></i> About</h3>
+            <div class="setting-item">
+              <label>Application</label><span>EduDash Pro v2.0</span>
+            </div>
+            <div class="setting-item">
+              <label>Tech Stack</label><span>HTML5, CSS3, Vanilla JS, Chart.js</span>
+            </div>
+            <div class="setting-item">
+              <label>Storage</label><span>Browser localStorage</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== MODAL: Add/Edit Student ===== -->
+  <div class="modal-overlay" id="studentModal">
+    <div class="modal-content glass-card">
+      <div class="modal-header">
+        <h2 id="modalTitle">Add New Student</h2>
+        <button class="close-btn" id="closeModalBtn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="studentForm">
+        <input type="hidden" id="studentId">
+        <div class="form-grid">
+          <div class="form-group"><label for="regNo">Registration Number</label><input type="text" id="regNo" placeholder="e.g. REG2023001" required></div>
+          <div class="form-group"><label for="name">Full Name</label><input type="text" id="name" placeholder="John Doe" required></div>
+          <div class="form-group"><label for="dept">Department</label>
+            <select id="dept" required><option value="" disabled selected>Select Dept</option><option value="CS">Computer Science</option><option value="IT">Information Tech</option><option value="ECE">Electronics</option><option value="MECH">Mechanical</option><option value="CIVIL">Civil</option></select>
+          </div>
+          <div class="form-group"><label for="year">Year</label>
+            <select id="year" required><option value="" disabled selected>Select Year</option><option value="1">1st Year</option><option value="2">2nd Year</option><option value="3">3rd Year</option><option value="4">4th Year</option></select>
+          </div>
+          <div class="form-group full-width"><label for="marks">Overall Marks (%)</label><input type="number" id="marks" min="0" max="100" placeholder="e.g. 85" required></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelModalBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== MODAL: Add/Edit Course ===== -->
+  <div class="modal-overlay" id="courseModal">
+    <div class="modal-content glass-card">
+      <div class="modal-header">
+        <h2 id="courseModalTitle">Add New Course</h2>
+        <button class="close-btn" id="closeCourseModalBtn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="courseForm">
+        <input type="hidden" id="courseId">
+        <div class="form-grid">
+          <div class="form-group"><label for="courseCode">Course Code</label><input type="text" id="courseCode" placeholder="e.g. CS101" required></div>
+          <div class="form-group"><label for="courseName">Course Name</label><input type="text" id="courseName" placeholder="e.g. Data Structures" required></div>
+          <div class="form-group"><label for="courseDept">Department</label>
+            <select id="courseDept" required><option value="" disabled selected>Select Dept</option><option value="CS">Computer Science</option><option value="IT">Information Tech</option><option value="ECE">Electronics</option><option value="MECH">Mechanical</option><option value="CIVIL">Civil</option></select>
+          </div>
+          <div class="form-group"><label for="courseCredits">Credits</label><input type="number" id="courseCredits" min="1" max="10" placeholder="e.g. 4" required></div>
+          <div class="form-group full-width"><label for="courseInstructor">Instructor</label><input type="text" id="courseInstructor" placeholder="e.g. Dr. Smith" required></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelCourseModalBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Course</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Notification Panel -->
+  <div class="notif-panel" id="notifPanel">
+    <div class="notif-header"><h3>Notifications</h3><button class="close-btn" id="closeNotifBtn"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="notif-body" id="notifBody"><p class="notif-empty">No notifications yet.</p></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
